@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REST API To-Do App</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+body{background:#0f0f0f;color:#fff;min-height:100vh;padding:20px}
+.container{max-width:600px;margin:0 auto}
+h1{font-size:32px;margin-bottom:5px}
+h1 span{color:#ff2d2d}
+p.sub{color:#aaa;margin-bottom:20px}
+.api-badge{background:#1e1e1e;border:1px solid #333;padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:20px;color:#4ade80}
+.input-box{display:flex;gap:10px;margin-bottom:20px}
+.input-box input{flex:1;padding:14px;border-radius:12px;border:1px solid #333;background:#1e1e1e;color:#fff;outline:none}
+.input-box button{background:#ff2d2d;color:#fff;border:none;padding:0 22px;border-radius:12px;font-weight:bold;cursor:pointer}
+.filters{display:flex;gap:10px;margin-bottom:20px}
+.filters button{flex:1;padding:10px;border-radius:20px;border:1px solid #333;background:#1e1e1e;color:#ccc;cursor:pointer}
+.filters button.active{background:#fff;color:#000;font-weight:bold}
+.todo{background:#1e1e1e;border:1px solid #333;padding:14px;border-radius:14px;display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.todo.done{opacity:.6}
+.todo.done .title{text-decoration:line-through}
+.todo input[type="checkbox"]{width:20px;height:20px;accent-color:#ff2d2d;cursor:pointer}
+.title{flex:1;font-size:15px}
+.del{background:#ff2d2d22;color:#ff6b6b;border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+#status{text-align:center;color:#aaa;margin-top:15px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>REST API <span>To-Do</span></h1>
+  <p class="sub">Full Stack Task - Frontend + REST API Integration</p>
+  <div class="api-badge">● LIVE API: jsonplaceholder.typicode.com / todos</div>
+
+  <div class="input-box">
+    <input type="text" id="todoInput" placeholder="Add new task... e.g. Learn REST API">
+    <button onclick="addTodo()">ADD +</button>
+  </div>
+
+  <div class="filters">
+    <button class="active" onclick="setFilter('all',this)">All</button>
+    <button onclick="setFilter('active',this)">Active</button>
+    <button onclick="setFilter('completed',this)">Completed</button>
+  </div>
+
+  <div id="todoList"></div>
+  <p id="status">Loading tasks from API...</p>
+</div>
+
+<script>
+const API = 'https://jsonplaceholder.typicode.com/todos';
+let todos = [];
+let filter = 'all';
+
+async function loadTodos(){
+  try{
+    const res = await fetch(API + '?_limit=10');
+    todos = await res.json();
+    document.getElementById('status').innerText = `Showing ${todos.length} tasks from REST API`;
+    render();
+  }catch(e){ document.getElementById('status').innerText = 'API Failed - Check Internet'; }
+}
+
+function render(){
+  const list = document.getElementById('todoList');
+  list.innerHTML = '';
+  let filtered = todos;
+  if(filter==='active') filtered = todos.filter(t=>!t.completed);
+  if(filter==='completed') filtered = todos.filter(t=>t.completed);
+  filtered.forEach(t=>{
+    const div = document.createElement('div');
+    div.className = 'todo' + (t.completed ? ' done':'');
+    div.innerHTML = `<input type="checkbox" ${t.completed?'checked':''} onchange="toggleTodo(${t.id})">
+    <span class="title">${t.title}</span>
+    <button class="del" onclick="deleteTodo(${t.id})">Delete</button>`;
+    list.appendChild(div);
+  });
+}
+
+async function addTodo(){
+  const input = document.getElementById('todoInput');
+  if(!input.value.trim()) return alert('Please enter task');
+  const res = await fetch(API, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:input.value,completed:false,userId:1})});
+  const newTodo = await res.json();
+  newTodo.id = Date.now();
+  todos.unshift(newTodo);
+  input.value=''; render();
+}
+
+async function toggleTodo(id){
+  const todo = todos.find(t=>t.id===id);
+  todo.completed = !todo.completed;
+  await fetch(API + '/' + id, {method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({completed:todo.completed})});
+  render();
+}
+
+async function deleteTodo(id){
+  await fetch(API + '/' + id, {method:'DELETE'});
+  todos = todos.filter(t=>t.id!==id);
+  render();
+}
+
+function setFilter(f,btn){
+  filter=f;
+  document.querySelectorAll('.filters button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); render();
+}
+loadTodos();
+</script>
+<p style="text-align:center;color:#777;margin-top:20px;font-size:13px">Made by Mani | Full Stack Developer</p>
+</body>
+</html>
